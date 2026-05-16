@@ -1,27 +1,58 @@
-.env
-*.env
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
+# Virtual environments
 venv/
 .venv/
-__pycache__/
-*.pyc
+env/
+ENV/
 
-*.log
-logs/
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
 
+# Databases and local storage
 *.db
 *.sqlite
+*.sqlite3
+postgres_data/
 
-*.xlsx
-*.xls
-*.zip
-
+# Runtime files
+logs/
+*.log
 uploads/
+exports/
 tmp/
+temp/
 .cache/
 
+# Excel / raw business exports
+*.xlsx
+*.xls
+*.csv
+!docs/examples/*.csv
+
+# Archives and backups
+*.zip
+*.bak
+*.bak_*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
 .idea/
 .vscode/
 
-*.bak
-*.bak_*
+# Docker overrides
+docker-compose.override.yml
