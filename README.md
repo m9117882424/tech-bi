@@ -1,3 +1,71 @@
+# Tech BI — Fleet Operations Analytics Platform
+
+Industrial analytics platform for monitoring fleet performance, equipment utilization, fuel operations and operational KPIs.
+
+The project is designed around real-world fleet operations where data comes from telematics systems, shift reports and business sources, then becomes dashboards for managers and dispatchers.
+
+---
+
+## Business Problem
+
+Fleet and heavy equipment operations generate fragmented operational data:
+
+- vehicle telemetry
+- engine hours
+- useful work sensors
+- fuel transactions
+- shift reports
+- geofence events
+- operational violations
+
+Without automation, teams spend time manually preparing reports instead of analyzing performance.
+
+## Solution
+
+Tech BI collects and normalizes operational data, stores it in PostgreSQL, calculates business metrics and provides dashboard-ready datasets for BI systems such as Metabase or Power BI.
+
+## Key Capabilities
+
+- Wialon API integration
+- Shift-based equipment analytics
+- Engine work and useful work percentage calculation
+- Fuel monitoring and limit control
+- Geofence-based event classification
+- Dashboard-ready SQL views
+- Daily and monthly KPI aggregation
+- Error tracking for failed sync operations
+- VPS-ready FastAPI backend architecture
+
+## Tech Stack
+
+- Python 3.11+
+- FastAPI
+- PostgreSQL
+- SQLAlchemy / Alembic
+- Pandas
+- Wialon API
+- Metabase / Power BI
+- Linux VPS
+- systemd / Nginx deployment
+
+## High-Level Architecture
+
+```text
+Wialon API / External Reports / Fuel Sources
+                  ↓
+            Data Sync Layer
+                  ↓
+         Validation & Normalization
+                  ↓
+              PostgreSQL
+                  ↓
+       Metrics / SQL Views / Aggregates
+                  ↓
+        FastAPI API + BI Dashboards
+```
+
+---
+
 # Tech BI Dashboard MVP
 
 ## Запуск Windows
@@ -51,151 +119,43 @@ engine_percent_col: 4
 mechanism_percent_col: 5
 ```
 
-Ожидаемая структура строки Wialon:
-
-```text
-0: имя объекта
-1: госномер
-2: моточасы HH:MM:SS
-3: полезная работа HH:MM:SS
-4: двигатель %
-5: механизмы %
-6: подразделение
-7: тип техники
-```
-
-## Проверка
-
-1. Загрузить 1С:
-
-```text
-POST /imports/1c
-```
-
-2. Проверить загруженные смены и интервалы:
-
-```text
-GET /imports/1c?limit=20
-```
-
-3. Запустить синхронизацию:
-
-```text
-POST /admin/wialon/sync?limit=10&only_missing=false&setting_code=gps
-```
-
-4. Открыть дашборд:
-
-```text
-GET /dashboard
-```
-
-## Если обновляешь старую сборку
-
-Для SQLite на MVP проще удалить старую базу:
-
-```text
-test.db
-```
-
-Потом перезапустить проект. Таблицы создадутся заново.
-
-## Боевой дашборд
-
-Открыть:
-
-```text
-http://127.0.0.1:8000/dashboard
-```
-
-Витрина использует только строки разнарядки 1С. Для каждой смены Wialon запрашивается отдельно по интервалу `departure_at → return_at`.
-
-Добавлены API-ручки:
-
-```text
-GET /dashboard/filters
-GET /dashboard/summary
-GET /dashboard/by-owner
-GET /dashboard/by-department
-GET /dashboard/by-type
-GET /dashboard/useful-work
-GET /dashboard/details
-```
-
-В дашборде есть фильтры:
-
-```text
-Период
-Смена: Все / День / Ночь / Не определено
-Владелец
-Подразделение
-Тип техники
-```
-
-Исключённая техника не попадает в синхронизацию и витрину.
-
 ## Wialon sync stability update
 
 Добавлено:
 
-- кеш связок `Госномер 1С -> Wialon unit_id` в таблице `vehicle_wialon_links`;
-- безопасный upsert связок: повторный запуск больше не падает на `UNIQUE constraint failed: vehicle_wialon_links.plate_1c`;
-- повторная синхронизация только ошибочных смен:
-  - `POST /admin/wialon/sync/errors-only?limit=100&setting_code=gps`
-  - или `POST /admin/wialon/sync?retry_errors_only=true`
-- журнал ошибок по технике:
-  - `GET /admin/wialon/sync/errors`
-  - `GET /admin/wialon/sync/errors/by-plate`
-  - `POST /admin/wialon/sync/errors/{error_id}/resolve`
-- статус синхронизации:
-  - `GET /admin/wialon/sync/status`
-
-Логика работы:
-
-1. Если связка `plate_1c -> wialon_unit_id` уже есть, Wialon поиск объекта не вызывается.
-2. Если связки нет, объект ищется в Wialon один раз и сохраняется в БД.
-3. В рамках одного запуска все связки дополнительно держатся в оперативном кеше.
-4. Ошибки синхронизации пишутся в `wialon_sync_errors`.
-5. При успешной синхронизации смены старые ошибки по этой смене автоматически помечаются как resolved.
-
-## Обновление: загрузка 1С из дашборда
-
-На странице `/dashboard` добавлена кнопка **Загрузить данные 1С**.
-Сценарий:
-1. Пользователь выбирает Excel-файл разнарядки/путевых листов 1С.
-2. Файл отправляется в `POST /imports/1c`.
-3. Новые смены попадают в БД, дубли по `Госномер + Путевой лист` пропускаются/обновляются.
-4. После успешной загрузки автоматически запускается синхронизация Wialon по недостающим сменам.
-5. Прогресс отображается в Jenkins-style статусбаре и журнале.
+- кеш связок `Госномер 1С -> Wialon unit_id`;
+- безопасный upsert связок;
+- повторная синхронизация только ошибочных смен;
+- журнал ошибок синхронизации;
+- API мониторинга статуса.
 
 ## Ускоренная синхронизация Wialon через постоянную группу BI_SYNC_TEMP
 
-`POST /admin/wialon/sync` работает в групповом режиме без создания и удаления групп:
+`POST /admin/wialon/sync` работает в групповом режиме без создания и удаления групп.
+
+Сценарий:
 
 1. Берёт путевые из 1С.
-2. Группирует их по одинаковому интервалу `Дата выезда` / `Дата возвращения` / смена.
-3. Для каждой группы берёт `unit_id` из кеша `vehicle_wialon_links`.
-4. Обновляет состав уже созданной в Wialon группы `BI_SYNC_TEMP`.
-5. Запускает один отчёт по `WIALON_TEMP_GROUP_ID`.
-6. Раскладывает строки отчёта обратно по госномерам и путевым листам.
-7. В `finally` очищает `BI_SYNC_TEMP`, чтобы после сбоя группа не оставалась заполненной.
+2. Группирует их по одинаковому интервалу.
+3. Формирует временную группу техники.
+4. Выполняет единый отчёт Wialon.
+5. Раскладывает результаты обратно по сменам.
 
-В `.env` укажи:
+## Security Notes
 
-```env
-WIALON_RESOURCE_ID=600695669
-WIALON_GROUP_TEMPLATE_ID=1
-WIALON_TEMP_GROUP_ID=ID_ГРУППЫ_BI_SYNC_TEMP
-WIALON_GROUP_MIN_UNITS=1
-WIALON_ENABLE_INDIVIDUAL_FALLBACK=0
-```
+- Secrets must be stored only in `.env`
+- Real customer data should never be committed
+- Sample datasets must be anonymized
+- API tokens and database credentials must not appear in screenshots or commits
 
-`WIALON_CREATOR_ID` больше не нужен, потому что проект не создаёт группы через API.
+## Roadmap
 
-Важно: текущие отчёты `api_biai` и `api_drive` имеют `ct=avl_unit_group`, поэтому рекомендуется `WIALON_GROUP_MIN_UNITS=1`, чтобы даже одиночная техника считалась через постоянную группу, а не через индивидуальный `avl_unit` отчёт.
+- Add dashboard screenshots
+- Add Docker Compose
+- Add CI pipeline
+- Add architecture diagrams
+- Add anonymized demo dataset
 
-Диагностика старого режима доступна через:
+## Author
 
-```text
-POST /admin/wialon/sync/individual
-```
+Maksim Anisimov — Python automation, fleet analytics, FastAPI backend and operational BI systems.
