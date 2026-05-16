@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Операционный дашборд техники</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{--bg:#f5f7fb;--card:#fff;--line:#e2e8f0;--text:#111827;--muted:#64748b;--accent:#2563eb;--ok:#059669;--warn:#d97706;--dark:#0f172a}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:Arial,system-ui,sans-serif;color:var(--text)}
+    .wrap{max-width:1700px;margin:0 auto;padding:18px}.top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:14px}
+    h1{font-size:24px;margin:0 0 4px}.muted{color:var(--muted);font-size:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 24px rgba(15,23,42,.05);padding:16px;margin-bottom:14px}
+    .filters{display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:10px;align-items:end}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+    input,select,button{width:100%;height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:0 10px;font-size:14px}button{cursor:pointer;background:var(--accent);color:white;border:none;font-weight:700}button.secondary{background:var(--dark)}button.ghost{background:#fff;color:var(--dark);border:1px solid var(--line)}
+    .tabs{display:flex;gap:8px}.tab{width:auto;padding:0 14px;background:#fff;color:var(--dark);border:1px solid var(--line)}.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+    .kpis{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}.kpi{border:1px solid var(--line);border-radius:14px;padding:14px;background:linear-gradient(180deg,#fff,#f8fafc)}.kpi .label{font-size:12px;color:var(--muted)}.kpi .value{font-size:25px;font-weight:800;margin-top:5px}.kpi .small{font-size:12px;color:var(--muted);margin-top:3px}
+    .charts{display:grid;grid-template-columns:1fr 1fr;gap:14px}.chartTitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.chartBox{height:280px;position:relative}.chartBox canvas{width:100%;height:100%;display:block}
+    .sectionTitle{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:9px;text-align:left}th{background:#f8fafc;color:#334155;font-size:12px}.num{text-align:right;font-variant-numeric:tabular-nums}
+    details{border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:8px;overflow:hidden}summary{cursor:pointer;padding:12px 14px;font-weight:700;display:flex;justify-content:space-between;gap:8px;list-style:none;align-items:center}summary::-webkit-details-marker{display:none}.inner{padding:0 14px 12px}.dep{margin:8px 0;border:1px solid #edf2f7;border-radius:12px;overflow:hidden}.dep summary{background:#f8fafc}.type{margin:8px 0 8px 20px}.type summary{background:#fff}.badge{display:inline-flex;align-items:center;border-radius:999px;background:#eff6ff;color:#1d4ed8;padding:3px 8px;font-size:12px;margin-left:6px}.searchRow{display:flex;gap:10px;align-items:center}.searchRow input{max-width:360px}
+    .metricBlock{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;font-size:12px;font-weight:700;max-width:900px}.metric{border:1px solid var(--line);border-radius:999px;padding:4px 8px;background:#f8fafc;color:#334155;white-space:nowrap}.metric.engine{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}.metric.useful{background:#ecfdf5;color:#047857;border-color:#bbf7d0}.metric.empty{color:#94a3b8;background:#fff;border-color:#e2e8f0}
+    @media(max-width:1300px){.kpis{grid-template-columns:repeat(4,1fr)}}@media(max-width:1100px){.filters{grid-template-columns:repeat(2,1fr)}.kpis{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.top{display:block}.tabs{margin-top:10px;flex-wrap:wrap}summary{display:block}.metricBlock{justify-content:flex-start;margin-top:8px}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div><h1>Операционный дашборд техники</h1><div class="muted">Смены считаются по путевым листам. Полезная работа показывается только по технике с датчиком или с фактическими данными Wialon.</div></div>
+    <div class="tabs"><button id="tabMotohours" class="tab active" onclick="setMode('motohours')">Работа двигателя, %</button><button id="tabEquipment" class="tab" onclick="setMode('equipment')">Работа оборудования, %</button><a href="/dashboard"><button class="tab ghost">Основной дашборд</button></a></div>
+  </div>
+
+  <div class="card">
+    <div class="filters">
+      <div class="field"><label>Период с</label><input type="date" id="date_from"></div>
+      <div class="field"><label>Период по</label><input type="date" id="date_to"></div>
+      <div class="field"><label>Фирма</label><select id="owner"></select></div>
+      <div class="field"><label>Подразделение</label><select id="department"></select></div>
+      <div class="field"><label>Тип техники</label><select id="vehicle_type"></select></div>
+      <div class="field"><label>Смена</label><select id="shift"><option value="all">Все</option><option value="day">День</option><option value="night">Ночь</option></select></div>
+      <div class="field"><label>&nbsp;</label><button onclick="loadAll()">Обновить</button></div>
+    </div>
+  </div>
+
+  <div class="kpis card" style="padding:10px">
+    <div class="kpi"><div class="label">Техники в работе</div><div class="value" id="k_units">0</div><div class="small">уникальных ТС по путевым</div></div>
+    <div class="kpi"><div class="label">Смен</div><div class="value" id="k_shifts">0</div><div class="small">общее количество путевых</div></div>
+    <div class="kpi"><div class="label">ДВС день</div><div class="value" id="k_engine_day">—</div><div class="small" id="k_engine_day_sum">дневные путевые</div></div>
+    <div class="kpi"><div class="label">ДВС ночь</div><div class="value" id="k_engine_night">—</div><div class="small" id="k_engine_night_sum">ночные путевые</div></div>
+    <div class="kpi"><div class="label">ДВС общее среднее</div><div class="value" id="k_engine_total">—</div><div class="small">по выбранным фильтрам</div></div>
+    <div class="kpi usefulKpi"><div class="label">Полезная работа день</div><div class="value" id="k_mech_day">—</div><div class="small">только техника с датчиком/данными</div></div>
+    <div class="kpi usefulKpi"><div class="label">Полезная работа ночь</div><div class="value" id="k_mech_night">—</div><div class="small">только техника с датчиком/данными</div></div>
+    <div class="kpi usefulKpi"><div class="label">Полезная работа общая средняя</div><div class="value" id="k_mech_total">—</div><div class="small">по доступным данным</div></div>
+  </div>
+
+  <div class="charts">
+    <div class="card"><div class="chartTitle"><b id="chart1Title">Работа двигателя по датам, %</b><span class="muted" id="chart1Hint">день / ночь / общее</span></div><div class="chartBox"><canvas id="chartHours"></canvas></div></div>
+    <div class="card"><div class="chartTitle"><b>Количество смен по путевым</b><span class="muted">итого за дату</span></div><div class="chartBox"><canvas id="chartUnits"></canvas></div></div>
+  </div>
+
+  <div class="card">
+    <div class="sectionTitle"><div><h2 style="margin:0;font-size:18px">Эффективность техники по датам</h2><div class="muted" id="treeHint">Раскрытие: дата → подразделения → типы техники → госномер. В свернутых строках видны проценты по день/ночь/общее.</div></div><div class="searchRow"><input id="search" placeholder="Поиск по подразделению, типу или госномеру" oninput="renderTree()"><button class="secondary" style="width:auto" onclick="toggleAll(true)">Раскрыть</button><button class="ghost" style="width:auto" onclick="toggleAll(false)">Свернуть</button></div></div>
+    <div id="tree"></div>
+  </div>
+
+  <div class="muted" id="status">Готово</div>
+</div>
+
+<script>
+let mode='motohours', filters={}, chartRows=[], treeRows=[];
+function esc(s){return String(s??'—').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+function hasVal(n){return n!==null && n!==undefined && Number.isFinite(Number(n))}
+function fmt(n,d=1){return hasVal(n) ? Number(n).toFixed(d) : '—'}
+function pct(n){return hasVal(n) ? fmt(n,1)+'%' : '—'}
+async function api(url){const r=await fetch(url); if(!r.ok) throw new Error(await r.text()); return await r.json()}
+function fillSelect(id, values){const el=document.getElementById(id); el.innerHTML='<option value="">Все</option>'+(values||[]).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}
+function params(){const p=new URLSearchParams(); ['date_from','date_to','owner','department','vehicle_type','shift'].forEach(id=>{const v=document.getElementById(id).value; if(v && !(id==='shift'&&v==='all')) p.set(id,v); if(id==='shift'&&v) p.set(id,v)}); p.set('mode',mode); return p.toString()}
+async function init(){filters=await api('/dashboard/filters'); fillSelect('owner',filters.owners); fillSelect('department',filters.departments); fillSelect('vehicle_type',filters.vehicle_types); if(filters.min_date) date_from.value=filters.min_date; if(filters.max_date) date_to.value=filters.max_date; await loadAll()}
+function modeTitle(){return mode==='equipment' ? 'Работа оборудования' : 'Работа двигателя'}
+function setMode(m){mode=m; tabMotohours.classList.toggle('active',m==='motohours'); tabEquipment.classList.toggle('active',m==='equipment'); loadAll()}
+async function loadAll(){status.innerText='Загрузка...'; try{const q=params(); const [s,c,t]=await Promise.all([api('/dashboard/ops/summary?'+q),api('/dashboard/ops/charts?'+q),api('/dashboard/ops/tree?'+q)]); chartRows=c; treeRows=t; renderSummary(s); drawCharts(); renderTree(); status.innerText=`Готово: дат ${t.length}, путевых смен ${s.shifts}, техники ${s.units}. Нули по технике без датчиков полезной работы не выводятся.`}catch(e){status.innerText='Ошибка: '+e.message}}
+function renderSummary(s){
+  const engine=s.engine_work||{};
+  const useful=s.mechanism_work||{};
+  const showUseful=mode==='equipment';
+  k_units.innerText=s.units||0;
+  k_shifts.innerText=s.shifts||0;
+  k_engine_day.innerText=pct(engine.day_percent);
+  k_engine_night.innerText=pct(engine.night_percent);
+  k_engine_total.innerText=pct(engine.total_percent);
+  k_mech_day.innerText=pct(useful.day_percent);
+  k_mech_night.innerText=pct(useful.night_percent);
+  k_mech_total.innerText=pct(useful.total_percent);
+  k_engine_day_sum.innerText='дневные путевые: '+(s.day_shifts||0);
+  k_engine_night_sum.innerText='ночные путевые: '+(s.night_shifts||0);
+  document.querySelectorAll('.usefulKpi').forEach(el=>el.style.display=showUseful?'block':'none');
+  chart1Title.innerText=showUseful ? 'Работа двигателя и оборудования по датам, %' : 'Работа двигателя по датам, %';
+  chart1Hint.innerText=showUseful ? 'ДВС + полезная работа' : 'ДВС день / ночь / общее';
+  treeHint.innerText=showUseful ? 'В свернутых строках: ДВС день/ночь/общее и полезная работа день/ночь/общая.' : 'В свернутых строках: ДВС день, ДВС ночь, ДВС общее среднее.';
+}
+function drawLineChart(canvas, labels, series, suffix=''){
+  const ctx=canvas.getContext('2d'), w=canvas.clientWidth, h=canvas.clientHeight;
+  canvas.width=w*devicePixelRatio; canvas.height=h*devicePixelRatio;
+  ctx.scale(devicePixelRatio,devicePixelRatio); ctx.clearRect(0,0,w,h);
+
+  const validValues=series.flatMap(s=>(s.data||[]).filter(v=>hasVal(v)).map(Number));
+  const padL=42, padT=28, padR=16, padB=48;
+  const chartW=Math.max(1,w-padL-padR), chartH=Math.max(1,h-padT-padB);
+  const rawMax=Math.max(1,...validValues);
+  const axisMax=suffix==='%' ? Math.min(100, Math.max(10, Math.ceil(rawMax/10)*10)) : Math.max(1, Math.ceil(rawMax));
+  const n=Math.max(1,labels.length);
+  const xAt=i=>padL+(n===1 ? chartW/2 : chartW*(i/(n-1)));
+  const yAt=v=>padT+chartH-(chartH*(Number(v)/axisMax));
+
+  ctx.strokeStyle='#e2e8f0'; ctx.fillStyle='#64748b'; ctx.font='11px Arial'; ctx.lineWidth=1;
+  for(let i=0;i<5;i++){
+    const y=padT+chartH*(i/4);
+    const label=Math.round(axisMax*(1-i/4))+suffix;
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke(); ctx.fillText(label,4,y+3);
+  }
+
+  const labelStep=Math.max(1,Math.ceil(labels.length/8));
+  labels.forEach((lab,i)=>{
+    if(i%labelStep!==0 && i!==labels.length-1) return;
+    ctx.save(); ctx.translate(xAt(i)-3,h-18); ctx.rotate(-0.65); ctx.fillStyle='#475569'; ctx.fillText(lab,0,0); ctx.restore();
+  });
+
+  series.forEach(s=>{
+    const data=s.data||[];
+    ctx.strokeStyle=s.color; ctx.fillStyle=s.color; ctx.lineWidth=2;
+    let started=false;
+    data.forEach((v,i)=>{
+      if(!hasVal(v)){ if(started){ctx.stroke(); started=false;} return; }
+      const x=xAt(i), y=yAt(v);
+      if(!started){ctx.beginPath(); ctx.moveTo(x,y); started=true;} else {ctx.lineTo(x,y);}
+    });
+    if(started) ctx.stroke();
+    data.forEach((v,i)=>{
+      if(!hasVal(v)) return;
+      const x=xAt(i), y=yAt(v);
+      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+    });
+  });
+
+  series.forEach((s,i)=>{
+    const x=w-210+(i%2)*105, y=8+Math.floor(i/2)*18;
+    ctx.strokeStyle=s.color; ctx.fillStyle=s.color; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(x,y+5); ctx.lineTo(x+14,y+5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x+7,y+5,3,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#334155'; ctx.fillText(s.name,x+19,y+9);
+  });
+}
+function mainChartSeries(){
+  if(mode==='equipment'){
+    return [
+      {name:'ДВС день',color:'#2563eb',data:chartRows.map(r=>r.engine_day_percent)},
+      {name:'ДВС ночь',color:'#7c3aed',data:chartRows.map(r=>r.engine_night_percent)},
+      {name:'ДВС общ.',color:'#0ea5e9',data:chartRows.map(r=>r.engine_total_percent)},
+      {name:'Пол. день',color:'#059669',data:chartRows.map(r=>r.mechanism_day_percent)},
+      {name:'Пол. ночь',color:'#d97706',data:chartRows.map(r=>r.mechanism_night_percent)},
+      {name:'Пол. общ.',color:'#10b981',data:chartRows.map(r=>r.mechanism_total_percent)},
+    ];
+  }
+  return [
+    {name:'ДВС день',color:'#2563eb',data:chartRows.map(r=>r.engine_day_percent)},
+    {name:'ДВС ночь',color:'#7c3aed',data:chartRows.map(r=>r.engine_night_percent)},
+    {name:'ДВС общ.',color:'#0ea5e9',data:chartRows.map(r=>r.engine_total_percent)},
+  ];
+}
+function drawCharts(){
+  const labels=chartRows.map(r=>r.date);
+  drawLineChart(chartHours,labels,mainChartSeries(),'%');
+  drawLineChart(chartUnits,labels,[{name:'Смены',color:'#0ea5e9',data:chartRows.map(r=>r.total_shifts)},{name:'Техника',color:'#f97316',data:chartRows.map(r=>r.total_units)}]);
+}
+function matches(row, q){if(!q)return true; const blob=JSON.stringify(row).toLowerCase(); return blob.includes(q)}
+function metricPill(label, value, kind){
+  if(!hasVal(value)) return '';
+  const cls='metric '+(kind||'');
+  return `<span class="${cls}">${label}: ${pct(value)}</span>`
+}
+function metricBlock(obj){
+  const engine=`${metricPill('ДВС день',obj.engine_day_percent,'engine')}${metricPill('ДВС ночь',obj.engine_night_percent,'engine')}${metricPill('ДВС общее',obj.engine_total_percent,'engine')}`;
+  if(mode!=='equipment') return engine ? `<span class="metricBlock">${engine}</span>` : '';
+  const useful=`${metricPill('Полезная день',obj.mechanism_day_percent,'useful')}${metricPill('Полезная ночь',obj.mechanism_night_percent,'useful')}${metricPill('Полезная общая',obj.mechanism_total_percent,'useful')}`;
+  const metrics=engine+useful;
+  return metrics ? `<span class="metricBlock">${metrics}</span>` : '';
+}
+function cellPct(n, strong=false){
+  if(!hasVal(n)) return '';
+  const value=pct(n);
+  return strong ? `<b>${value}</b>` : value;
+}
+function plateRows(t){
+  if(mode==='equipment'){
+    return `<table><thead><tr><th>Госномер</th><th>Путевые смены</th><th class="num">ДВС день</th><th class="num">ДВС ночь</th><th class="num">ДВС общее</th><th class="num">Полезная день</th><th class="num">Полезная ночь</th><th class="num">Полезная общая</th><th>День/ночь</th></tr></thead><tbody>${t.plates.map(p=>`<tr><td><b>${esc(p.plate)}</b></td><td>${p.shifts||0}</td><td class="num">${cellPct(p.engine_day_percent)}</td><td class="num">${cellPct(p.engine_night_percent)}</td><td class="num">${cellPct(p.engine_total_percent,true)}</td><td class="num">${cellPct(p.mechanism_day_percent)}</td><td class="num">${cellPct(p.mechanism_night_percent)}</td><td class="num">${cellPct(p.mechanism_total_percent,true)}</td><td>${esc((p.shift_types||[]).join(', '))}</td></tr>`).join('')}</tbody></table>`;
+  }
+  return `<table><thead><tr><th>Госномер</th><th>Путевые смены</th><th class="num">ДВС день</th><th class="num">ДВС ночь</th><th class="num">ДВС общее среднее</th><th>День/ночь</th></tr></thead><tbody>${t.plates.map(p=>`<tr><td><b>${esc(p.plate)}</b></td><td>${p.shifts||0}</td><td class="num">${cellPct(p.engine_day_percent)}</td><td class="num">${cellPct(p.engine_night_percent)}</td><td class="num">${cellPct(p.engine_total_percent,true)}</td><td>${esc((p.shift_types||[]).join(', '))}</td></tr>`).join('')}</tbody></table>`;
+}
+function renderTree(){
+  const q=(search.value||'').toLowerCase(); const rows=treeRows.filter(r=>matches(r,q));
+  tree.innerHTML=rows.map(d=>`<details class="dateNode"><summary><span>${esc(d.date)} <span class="badge">смены ${d.shifts||0}</span><span class="badge">ТС ${d.total_units||0}</span></span>${metricBlock(d)}</summary><div class="inner">${d.departments.map(dep=>`<details class="dep"><summary><span>${esc(dep.department)} <span class="badge">смены ${dep.shifts||0}</span><span class="badge">ТС ${dep.units||0}</span></span>${metricBlock(dep)}</summary><div class="inner">${dep.types.map(t=>`<details class="type"><summary><span>${esc(t.vehicle_type)} <span class="badge">смены ${t.shifts||0}</span><span class="badge">ТС ${t.units||0}</span></span>${metricBlock(t)}</summary>${plateRows(t)}</details>`).join('')}</div></details>`).join('')}</div></details>`).join('') || '<div class="muted">Нет данных</div>'
+}
+function toggleAll(open){document.querySelectorAll('details').forEach(d=>d.open=open)}
+window.addEventListener('resize',()=>drawCharts()); init();
+</script>
+</body>
+</html>

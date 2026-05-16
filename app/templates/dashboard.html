@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Продуктивность техники</title>
+  <style>
+    :root{--blue:#1f6fb2;--bg:#f4f7fb;--card:#fff;--line:#d9e2ec;--text:#172033;--muted:#667085;}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:Segoe UI,Arial,sans-serif;color:var(--text)}
+    .wrap{max-width:1220px;margin:0 auto;padding:22px} h1{font-size:24px;text-align:center;margin:0 0 18px;text-transform:uppercase}
+    .card{background:var(--card);border-radius:14px;box-shadow:0 8px 24px rgba(16,24,40,.08);padding:16px;margin-bottom:14px}
+    .filters{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;align-items:end}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input,select,button{height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:14px;background:#fff;width:100%}
+    button{border:0;background:#2563eb;color:#fff;font-weight:700;cursor:pointer}.secondary{background:#64748b}.light{background:#eef2f7;color:#172033}.green{background:#16a34a}.danger{background:#dc2626;color:#fff}
+    .status{font-size:13px;color:var(--muted);padding-top:8px}
+    .progress-wrap{height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin-top:8px}
+    .progress-fill{height:100%;width:0%;background:#2563eb;transition:width .25s ease}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.kpi .label{font-size:13px;color:var(--muted)}.kpi .value{font-size:30px;font-weight:800;margin-top:8px}.kpi .sub{font-size:12px;color:var(--muted);margin-top:4px}
+    .toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}.toolbar h2{font-size:18px;margin:0}.toolbar input{max-width:280px}
+    table{width:100%;border-collapse:collapse;font-size:14px} th{background:var(--blue);color:#fff;text-align:left;padding:10px;border:1px solid #8bb7dc}td{padding:9px 10px;border-bottom:1px solid var(--line)}tbody tr:hover{background:#f8fbff}.num{text-align:right;font-variant-numeric:tabular-nums}.muted{color:var(--muted)}
+    .bar{height:7px;background:#e5e7eb;border-radius:99px;margin-top:5px;overflow:hidden}.bar span{display:block;height:100%;background:var(--blue)}
+    .sync-panel{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:#fbfdff;padding:12px;display:grid;gap:10px}
+    .sync-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+    .sync-stat{background:white;border:1px solid var(--line);border-radius:10px;padding:10px}
+    .sync-stat .n{font-size:18px;font-weight:800}.sync-stat .t{font-size:12px;color:var(--muted)}
+    .logbox{height:220px;overflow:auto;background:#0b1220;color:#d7e3ff;border-radius:10px;padding:10px;font-family:Consolas,monospace;font-size:12px;line-height:1.45}
+    .logline.ok{color:#8cffb1}.logline.err{color:#ff9b9b}.logline.skip{color:#ffd47a}.logline.info{color:#9cc7ff}
+    @media(max-width:900px){.sync-grid{grid-template-columns:1fr 1fr}}
+    @media(max-width:900px){.filters,.kpis{grid-template-columns:1fr 1fr}.wrap{padding:12px}}@media(max-width:520px){.filters,.kpis{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Продуктивность работы техники</h1>
+
+  <div class="card filters">
+    <div class="field"><label>Дата от</label><input id="date_from" type="date"></div>
+    <div class="field"><label>Дата до</label><input id="date_to" type="date"></div>
+    <div class="field"><label>Фирма</label><select id="owner"><option value="">Все</option></select></div>
+    <div class="field"><label>Тип техники</label><select id="vehicle_type"><option value="">Все</option></select></div>
+    <div class="field"><label>Смена</label><select id="shift"><option value="all">Все</option><option value="day">День</option><option value="night">Ночь</option></select></div>
+    <div class="field"><label>&nbsp;</label><button onclick="loadDashboard()">Обновить</button></div>
+    <div class="field"><label>&nbsp;</label><button id="upload1cBtn" onclick="choose1cFile()">Загрузить данные 1С</button><input id="upload1cFile" type="file" accept=".xlsx,.xls" style="display:none" onchange="upload1cAndSync()"></div>
+    <div class="field"><label>&nbsp;</label><button id="syncBtn" class="secondary" onclick="syncWialon()">Синхронизировать Wialon</button></div>
+    <div class="field"><label>&nbsp;</label><button id="retryBtn" class="light" onclick="syncWialonErrors()">Повторить сбойные</button></div>
+    <div class="field"><label>&nbsp;</label><button id="stopBtn" class="danger" onclick="stopSync()" disabled>Остановить</button></div>
+    <div class="field"><label>&nbsp;</label><button class="green" onclick="exportExcel()">Выгрузить Excel</button></div>
+    <div class="field"><label>&nbsp;</label><button class="green" onclick="exportUsefulExcel()">Выгрузка отчета техники с ДУН</button></div>
+    <div class="field"><label>&nbsp;</label><button class="light" onclick="resetFilters()">Сбросить</button></div>
+    <div class="field"><label>&nbsp;</label><a href="/dashboard/ops"><button type="button" class="secondary">Новый дашборд</button></a></div>
+    <div class="field" style="grid-column:span 5"><label>Статус</label><div id="status" class="status">Готов к работе</div><div class="progress-wrap"><div id="progressFill" class="progress-fill"></div></div></div>
+  </div>
+
+  <div class="card sync-panel">
+    <div class="toolbar">
+      <h2>Журнал синхронизации Wialon</h2>
+      <button class="light" onclick="clearSyncLog()">Очистить лог</button>
+    </div>
+    <div class="sync-grid">
+      <div class="sync-stat"><div id="st_done" class="n">0 / 0</div><div class="t">обработано / всего</div></div>
+      <div class="sync-stat"><div id="st_left" class="n">0</div><div class="t">осталось</div></div>
+      <div class="sync-stat"><div id="st_eta" class="n">—</div><div class="t">ETA</div></div>
+      <div class="sync-stat"><div id="st_speed" class="n">—</div><div class="t">путевых/мин</div></div>
+      <div class="sync-stat"><div id="st_okerr" class="n">0 / 0</div><div class="t">OK / ошибки</div></div>
+    </div>
+    <div id="syncLog" class="logbox"></div>
+  </div>
+
+  <div class="kpis">
+    <div class="card kpi"><div class="label">Кол-во техники</div><div id="k_units" class="value">0</div><div class="sub">без исключённых машин</div></div>
+    <div class="card kpi"><div class="label">День, средний %</div><div id="k_day" class="value">0%</div><div class="sub">по выбранным фильтрам</div></div>
+    <div class="card kpi"><div class="label">Ночь, средний %</div><div id="k_night" class="value">0%</div><div class="sub">по выбранным фильтрам</div></div>
+    <div class="card kpi"><div class="label">Общий средний %</div><div id="k_total" class="value">0%</div><div class="sub"><span id="k_synced">0</span> смен с Wialon, нулевые моточасы не учитываются</div></div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <h2>По подразделениям</h2>
+      <input id="search" placeholder="Поиск подразделения" oninput="renderTable()">
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Подразделение</th>
+          <th class="num">День, %</th>
+          <th class="num">Ночь, %</th>
+          <th class="num">Общий средний, %</th>
+          <th class="num">Техники</th>
+          <th class="num">Смены</th>
+        </tr>
+      </thead>
+      <tbody id="rows"><tr><td colspan="6" class="muted">Нет данных</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <h2>Количество техники в работе по датам</h2>
+      <span class="muted">Учитывается только техника с моточасами &gt; 0</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Дата</th>
+          <th class="num">День, ед.</th>
+          <th class="num">Ночь, ед.</th>
+          <th class="num">Всего, ед.</th>
+          <th class="num">Дневных смен</th>
+          <th class="num">Ночных смен</th>
+        </tr>
+      </thead>
+      <tbody id="dailyRows"><tr><td colspan="6" class="muted">Нет данных</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<script>
+let tableData=[];
+let dailyData=[];
+let isSyncRunning=false;
+let stopRequested=false;
+let activeSyncMode=null;
+function fmt(n,d=2){return Number(n||0).toFixed(d)}
+function esc(s){return String(s??'—').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]))}
+function params(){const p=new URLSearchParams(); for(const id of ['date_from','date_to','owner','vehicle_type','shift']){const v=document.getElementById(id).value; if(v && !(id==='shift'&&v==='all')) p.set(id,v); if(id==='shift'&&v) p.set(id,v)} return p.toString()}
+async function api(url,opts){const r=await fetch(url,opts); if(!r.ok) throw new Error(await r.text()); return await r.json()}
+function fillSelect(id,values){const el=document.getElementById(id); el.innerHTML='<option value="">Все</option>'+(values||[]).map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}
+async function init(){const f=await api('/dashboard/filters'); fillSelect('owner',f.owners); fillSelect('vehicle_type',f.vehicle_types); if(f.min_date)date_from.value=f.min_date; if(f.max_date)date_to.value=f.max_date; await loadDashboard()}
+async function loadDashboard(){status.innerText='Загружаю данные...'; try{const q=params(); const s=await api('/dashboard/summary-simple?'+q); k_units.innerText=s.units||0; k_day.innerText=fmt(s.day_percent,1)+'%'; k_night.innerText=fmt(s.night_percent,1)+'%'; k_total.innerText=fmt(s.total_percent,1)+'%'; k_synced.innerText=s.synced_shifts||0; tableData=await api('/dashboard/departments?'+q); dailyData=await api('/dashboard/daily-units?'+q); renderTable(); renderDailyTable(); status.innerText=`Готово: учтено смен ${s.shifts||0}, Wialon ${s.synced_shifts||0}. Нулевые моточасы исключены.` }catch(e){status.innerText='Ошибка: '+e.message}}
+function renderTable(){const s=(search.value||'').toLowerCase(); const rows=tableData.filter(r=>String(r.department||'').toLowerCase().includes(s)); document.getElementById('rows').innerHTML=rows.map(r=>{const w=Math.min(Number(r.total_percent||0),100); return `<tr><td><b>${esc(r.department)}</b></td><td class="num">${fmt(r.day_percent,2)}</td><td class="num">${fmt(r.night_percent,2)}</td><td class="num"><b>${fmt(r.total_percent,2)}</b><div class="bar"><span style="width:${w}%"></span></div></td><td class="num">${r.units}</td><td class="num">${r.shifts}</td></tr>`}).join('') || '<tr><td colspan="6" class="muted">Нет данных</td></tr>'}
+function renderDailyTable(){document.getElementById('dailyRows').innerHTML=(dailyData||[]).map(r=>`<tr><td><b>${esc(r.date)}</b></td><td class="num">${r.day_units||0}</td><td class="num">${r.night_units||0}</td><td class="num"><b>${r.total_units||0}</b></td><td class="num">${r.day_shifts||0}</td><td class="num">${r.night_shifts||0}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Нет данных</td></tr>'}
+async function getSyncStatus(){return await api('/admin/wialon/sync/status')}
+function nowTime(){return new Date().toLocaleTimeString('ru-RU',{hour12:false})}
+function fmtDuration(sec){
+  if(!isFinite(sec)||sec<0)return '—';
+  sec=Math.round(sec);
+  const m=Math.floor(sec/60), s=sec%60;
+  if(m>=60){const h=Math.floor(m/60); return `${h}ч ${m%60}м`}
+  return `${m}м ${s}с`;
+}
+function logLine(text,type='info'){
+  const box=document.getElementById('syncLog');
+  const div=document.createElement('div');
+  div.className='logline '+type;
+  div.textContent=`[${nowTime()}] ${text}`;
+  box.appendChild(div);
+  box.scrollTop=box.scrollHeight;
+}
+function clearSyncLog(){syncLog.innerHTML=''; logLine('Лог очищен. Готов к запуску.','info')}
+function setProgress(done,total,text,extra={}){
+  const pct=total?Math.min(100,Math.round(done/total*100)):0;
+  progressFill.style.width=pct+'%';
+  status.innerText=text || `Синхронизация: ${done}/${total} путевых (${pct}%)`;
+  st_done.innerText=`${done} / ${total}`;
+  st_left.innerText=String(Math.max(total-done,0));
+  st_eta.innerText=extra.eta || '—';
+  st_speed.innerText=extra.speed || '—';
+  st_okerr.innerText=`${extra.ok||0} / ${extra.errors||0}`;
+}
+function setSyncButtons(disabled, mode=null){
+  isSyncRunning=disabled;
+  activeSyncMode=disabled ? mode : null;
+  syncBtn.disabled=disabled;
+  retryBtn.disabled=disabled;
+  upload1cBtn.disabled=disabled;
+  stopBtn.disabled=!disabled;
+  syncBtn.innerText=(disabled && mode==='sync')?'Синхронизация...':'Синхронизировать Wialon';
+  retryBtn.innerText=(disabled && mode==='errors')?'Повтор сбойных...':'Повторить сбойные';
+  upload1cBtn.innerText=(disabled && mode==='upload')?'Загрузка / синхронизация...':'Загрузить данные 1С';
+}
+async function resetStopFlag(){
+  stopRequested=false;
+  try{await fetch('/admin/wialon/sync/reset-stop',{method:'POST'});}catch(e){}
+}
+async function stopSync(){
+  if(!isSyncRunning) return;
+  stopRequested=true;
+  stopBtn.disabled=true;
+  status.innerText='Остановка запрошена. Дождись завершения текущей пачки...';
+  logLine('Остановка запрошена пользователем. Текущий запрос Wialon не прерывается мгновенно, следующая пачка не запустится.','skip');
+  try{await fetch('/admin/wialon/sync/stop',{method:'POST'});}catch(e){logLine('Не удалось отправить команду остановки: '+e.message,'err')}
+}
+function appendBatchResults(results){
+  (results||[]).forEach(r=>{
+    const plate=r.plate||'—';
+    if(r.status==='ok') logLine(`${plate}: OK, моточасы ${r.engine_hours ?? 0}, полезная ${r.useful_work_hours ?? 0}, unit ${r.unit_id ?? '—'}${r.from_cache?' [cache]':''}`,'ok');
+    else if(r.status==='skipped') logLine(`${plate}: пропущено (${r.reason||'skipped'})`,'skip');
+    else logLine(`${plate}: ошибка — ${r.error||'unknown error'}`,'err');
+  })
+}
+function choose1cFile(){
+  if(upload1cBtn.disabled) return;
+  upload1cFile.value='';
+  upload1cFile.click();
+}
+async function upload1cAndSync(){
+  const file=upload1cFile.files && upload1cFile.files[0];
+  if(!file) return;
+  setSyncButtons(true, 'upload');
+  await resetStopFlag();
+  clearSyncLog();
+  progressFill.style.width='0%';
+  try{
+    logLine(`Загружаю файл 1С: ${file.name} (${Math.round(file.size/1024)} КБ)...`,'info');
+    status.innerText='Загрузка файла 1С в базу...';
+    const fd=new FormData();
+    fd.append('file', file);
+    const r=await fetch('/imports/1c',{method:'POST',body:fd});
+    if(!r.ok) throw new Error(await r.text());
+    const importResult=await r.json();
+    logLine(`Импорт 1С завершён: создано смен ${importResult.shifts_created||0}, дубли/обновлено ${importResult.duplicates_skipped_or_updated||0}, плохих строк ${importResult.bad_rows_skipped||0}, обработано ТС ${importResult.vehicles_processed||0}.`,'ok');
+    status.innerText=`Файл 1С загружен. Создано смен: ${importResult.shifts_created||0}. Запускаю Wialon...`;
+    await loadDashboard();
+  }catch(e){
+    status.innerText='Ошибка загрузки 1С: '+e.message;
+    logLine('ОШИБКА ЗАГРУЗКИ 1С: '+e.message,'err');
+    setSyncButtons(false);
+    return;
+  }
+  setSyncButtons(false);
+  if(!stopRequested){
+    await syncWialon();
+  }
+}
+async function syncWialon(){
+  if(isSyncRunning) return;
+  setSyncButtons(true, 'sync');
+  await resetStopFlag();
+  clearSyncLog();
+  progressFill.style.width='0%';
+  const batchSize=100;
+  let total=0, done=0, ok=0, errors=0, skipped=0, cache=0;
+  const t0=Date.now();
+  try{
+    const st0=await getSyncStatus();
+    total=Number((st0.queue&&st0.queue.without_metrics_pending)||st0.missing_metrics||0);
+    logLine(`Старт синхронизации. Всего путевых: ${st0.work_shifts||0}. Уже готово: ${st0.with_wialon_metrics||0}. К синхронизации: ${total}. Сбойных вне очереди: ${(st0.queue&&st0.queue.failed)||0}. Ошибок в журнале: ${st0.unresolved_errors||0}. Кеш unit_id: ${st0.active_wialon_links_cache||0}.`,'info');
+    if(!total){
+      setProgress(1,1,`Нет путевых для обычной синхронизации | всего ${st0.work_shifts||0}, готово ${st0.with_wialon_metrics||0}, сбойных ${(st0.queue&&st0.queue.failed)||0}`,{ok:0,errors:0});
+      await loadDashboard();
+      return;
+    }
+    setProgress(0,total,`Старт: 0/${total}. Пачка ${batchSize}. Примерно ${Math.ceil(total/batchSize)} запросов к backend.`,{ok:0,errors:0});
+    let guard=0;
+    while(guard<1000){
+      guard++;
+      if(stopRequested){ logLine('Остановлено перед запуском следующей пачки.','skip'); break; }
+      logLine(`Пачка #${guard}: запрос ${batchSize} путевых...`,'info');
+      const d=await api(`/admin/wialon/sync?limit=${batchSize}&only_missing=true&setting_code=gps`,{method:'POST'});
+      if(d.stopped){ stopRequested=true; logLine(d.message || 'Backend подтвердил остановку синхронизации.','skip'); break; }
+      ok+=Number(d.ok||0); errors+=Number(d.errors||0); skipped+=Number(d.skipped||0); cache=Number(d.link_cache_end_size||cache||0);
+      appendBatchResults(d.results);
+      const st=await getSyncStatus();
+      const missing=Number((st.queue&&st.queue.without_metrics_pending)||st.missing_metrics||0);
+      done=Math.max(0,total-missing);
+      const elapsed=(Date.now()-t0)/1000;
+      const speed=done>0 ? done/elapsed : 0;
+      const eta=speed>0 ? fmtDuration((total-done)/speed) : '—';
+      const speedMin=speed>0 ? `${Math.round(speed*60)}` : '—';
+      setProgress(done,total,`Синхронизация: ${done}/${total} | осталось ${Math.max(total-done,0)} | ETA ${eta} | OK ${ok}, ошибок ${errors}, пропущено ${skipped}, кеш ${cache}`,{eta,speed:speedMin,ok,errors});
+      logLine(`Пачка #${guard} завершена: обработано ${d.processed||0}, OK ${d.ok||0}, ошибки ${d.errors||0}, пропущено ${d.skipped||0}. Осталось: ${missing}. ETA: ${eta}.`,'info');
+      if(!d.processed || missing<=0) break;
+    }
+    await loadDashboard();
+    const elapsed=fmtDuration((Date.now()-t0)/1000);
+    if(stopRequested){
+      setProgress(done,total,`Остановлено за ${elapsed}: обработано ${done}/${total} | OK ${ok}, ошибок ${errors}, пропущено ${skipped}`,{eta:'—',speed:'—',ok,errors});
+      logLine(`Остановлено. Время: ${elapsed}. OK ${ok}, ошибки ${errors}, пропущено ${skipped}.`,'skip');
+    }else{
+      setProgress(done,total,`Готово за ${elapsed}: обработано ${done}/${total} | OK ${ok}, ошибок ${errors}, пропущено ${skipped}`,{eta:'0м 0с',speed:'—',ok,errors});
+      logLine(`Финиш. Время: ${elapsed}. OK ${ok}, ошибки ${errors}, пропущено ${skipped}.`,'ok');
+    }
+  }catch(e){
+    status.innerText='Ошибка синхронизации: '+e.message;
+    logLine('КРИТИЧЕСКАЯ ОШИБКА: '+e.message,'err');
+  }
+  finally{setSyncButtons(false)}
+}
+async function syncWialonErrors(){
+  if(isSyncRunning) return;
+  setSyncButtons(true, 'errors');
+  await resetStopFlag();
+  clearSyncLog();
+  progressFill.style.width='0%';
+  const batchSize=100;
+  let ok=0, errors=0, processed=0;
+  const t0=Date.now();
+  try{
+    const st0=await getSyncStatus();
+    const total=Number((st0.queue&&st0.queue.failed)||0);
+    logLine(`Старт повтора сбойных. Сбойных смен: ${total}. Записи журнала ошибок: ${st0.unresolved_errors||0}.`,'info');
+    if(!total){
+      setProgress(1,1,`Нет сбойных смен для повтора | всего путевых ${st0.work_shifts||0}, готово ${st0.with_wialon_metrics||0}`,{ok:0,errors:0});
+      await loadDashboard();
+      return;
+    }
+    setProgress(0,total,`Повтор сбойных: 0/${total}`,{ok:0,errors:0});
+    let guard=0;
+    while(guard<1000){
+      guard++;
+      if(stopRequested){ logLine('Остановлено перед запуском следующей пачки сбойных.','skip'); break; }
+      logLine(`Пачка сбойных #${guard}: запрос ${batchSize} смен...`,'info');
+      const d=await api(`/admin/wialon/sync/errors-only?limit=${batchSize}&setting_code=gps`,{method:'POST'});
+      if(d.stopped){ stopRequested=true; logLine(d.message || 'Backend подтвердил остановку повтора сбойных.','skip'); break; }
+      processed+=Number(d.processed||0); ok+=Number(d.ok||0); errors+=Number(d.errors||0);
+      appendBatchResults(d.results);
+      const st=await getSyncStatus();
+      const left=Number((st.queue&&st.queue.failed)||0);
+      const done=Math.max(0,total-left);
+      const elapsed=(Date.now()-t0)/1000;
+      const speed=done>0 ? done/elapsed : 0;
+      const eta=speed>0 ? fmtDuration((total-done)/speed) : '—';
+      const speedMin=speed>0 ? `${Math.round(speed*60)}` : '—';
+      setProgress(done,total,`Повтор сбойных: ${done}/${total} | осталось ошибок ${left} | ETA ${eta} | OK ${ok}, ошибок ${errors}`,{eta,speed:speedMin,ok,errors});
+      logLine(`Пачка сбойных #${guard} завершена: обработано ${d.processed||0}, OK ${d.ok||0}, ошибки ${d.errors||0}. Осталось ошибок: ${left}.`,'info');
+      if(!d.processed || left<=0) break;
+    }
+    await loadDashboard();
+    if(stopRequested){
+      logLine(`Повтор сбойных остановлен. Обработано ${processed}, OK ${ok}, ошибки ${errors}.`,'skip');
+    }else{
+      logLine(`Финиш повтора сбойных. Обработано ${processed}, OK ${ok}, ошибки ${errors}.`,'ok');
+    }
+  }catch(e){
+    status.innerText='Ошибка повторной синхронизации: '+e.message;
+    logLine('КРИТИЧЕСКАЯ ОШИБКА ПОВТОРА: '+e.message,'err');
+  }
+  finally{setSyncButtons(false)}
+}
+function exportExcel(){window.location='/dashboard/export/excel?'+params()}
+function exportUsefulExcel(){window.location='/dashboard/export/useful-excel?'+params()}
+function resetFilters(){owner.value='';vehicle_type.value='';shift.value='all';init()}
+init();
+</script>
+</body>
+</html>

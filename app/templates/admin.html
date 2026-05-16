@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Админка Tech BI</title>
+  <style>
+    body{font-family:Arial,sans-serif;margin:32px;background:#f6f7f9;color:#222}.card{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 12px #0001;margin-bottom:16px}input{padding:8px;margin:4px}button{padding:9px 14px;background:#1f6fb2;color:white;border:0;border-radius:6px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left}
+  </style>
+</head>
+<body>
+  <h1>Админка Wialon-отчётов</h1>
+  <div class="card">
+    <h2>Сохранённые настройки</h2>
+    <table><tr><th>Код</th><th>Resource ID</th><th>Template ID</th><th>Название</th><th>Таблица</th></tr>
+    {% for s in settings %}<tr><td>{{s.code}}</td><td>{{s.resource_id}}</td><td>{{s.template_id}}</td><td>{{s.template_name}}</td><td>{{s.table_index}}</td></tr>{% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>Настроить отчёт</h2>
+    <form method="post" action="/admin/wialon/settings">
+      <input name="code" placeholder="gps или useful_work" required>
+      <input name="resource_id" placeholder="Wialon Resource ID" required>
+      <input name="template_id" placeholder="Report Template ID" required>
+      <input name="template_name" placeholder="Название отчёта">
+      <input name="table_index" placeholder="Table index" value="0">
+      <button>Сохранить</button>
+    </form>
+  </div>
+  <div class="card">
+    <p>Список доступных отчётов: <a href="/admin/wialon/reports">/admin/wialon/reports</a></p><p>Объекты Wialon: <a href="/admin/wialon/units">/admin/wialon/units</a></p><p>Связки 1С ↔ Wialon: <a href="/admin/wialon/links">/admin/wialon/links</a></p><p>Тестовый дашборд: <a href="/dashboard">/dashboard</a></p>
+  </div>
+</body>
+</html>
