@@ -1,4 +1,6 @@
 import os
+from secrets import compare_digest
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Form
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
@@ -11,10 +13,21 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 security = HTTPBasic()
 templates = Jinja2Templates(directory="app/templates")
 
+
 def require_admin(credentials: HTTPBasicCredentials = Depends(security)):
-    if credentials.username != os.getenv("ADMIN_USERNAME", "admin") or credentials.password != os.getenv("ADMIN_PASSWORD", "change_me"):
-        raise HTTPException(status_code=401, detail="Invalid admin credentials", headers={"WWW-Authenticate": "Basic"})
+    expected_user = os.environ.get("ADMIN_USERNAME", "")
+    expected_password = os.environ.get("ADMIN_PASSWORD", "")
+    configured = bool(expected_user.strip() and expected_password.strip())
+    user_ok = compare_digest(credentials.username.encode(), expected_user.encode())
+    password_ok = compare_digest(credentials.password.encode(), expected_password.encode())
+    if not (configured and user_ok and password_ok):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid admin credentials",
+            headers={"WWW-Authenticate": "Basic"},
+        )
     return True
+
 
 @router.get("")
 def admin_home(request: Request, _: bool = Depends(require_admin), db: Session = Depends(get_db)):
