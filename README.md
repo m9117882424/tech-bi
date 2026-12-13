@@ -70,20 +70,29 @@ Wialon API / External Reports / Fuel Sources
 
 ## Запуск Windows
 
+В корне проекта подготовьте окружение. Если файл `.env` уже существует, сохраните его настройки.
+
 ```bat
-cd /d "C:\Users\Maksim\Desktop\tech_bi_project\tech_bi_project"
-copy .env.example .env
+if not exist .env copy .env.example .env
 python -m venv venv
 call venv\Scripts\activate.bat
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
+```
+
+### Доступ к администрированию
+
+Для доступа к `/admin` и `/admin/wialon` задайте **обе** переменные `ADMIN_USERNAME` и `ADMIN_PASSWORD` в окружении процесса или локальном файле `.env`. При обновлении заполните эти поля до перезапуска службы. Используйте отдельный пароль. Оставьте шаблон в Git без значений.
+
+Если хотя бы одна настройка отсутствует, пуста или состоит из пробелов, административные запросы получают HTTP 401. Проверка использует штатный HTTP Basic. Вне локальной машины используйте HTTPS.
+
+```bat
+python -m unittest discover -s tests
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Открыть:
-
-- http://127.0.0.1:8000/docs
-- http://127.0.0.1:8000/dashboard
-- http://127.0.0.1:8000/admin
+- [Документация API](http://127.0.0.1:8000/docs)
+- [Показатели](http://127.0.0.1:8000/dashboard)
+- [Администрирование](http://127.0.0.1:8000/admin)
 
 ## Важно по логике Wialon
 
@@ -143,7 +152,7 @@ mechanism_percent_col: 5
 
 ## Security Notes
 
-- Secrets must be stored only in `.env`
+- Supply secrets through the service environment or an untracked local `.env` file.
 - Real customer data should never be committed
 - Sample datasets must be anonymized
 - API tokens and database credentials must not appear in screenshots or commits
