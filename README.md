@@ -159,3 +159,5 @@ mechanism_percent_col: 5
 ## Author
 
 Maksim Anisimov — Python automation, fleet analytics, FastAPI backend and operational BI systems.
+
+[Документация проекта · 10 разделов](docs/README.md)
