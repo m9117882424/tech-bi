@@ -1,0 +1,32 @@
+{
+  "api": {
+    "files": {
+      "app/main.py": "92f7d171992da619c760763ae942017cd82669f8a3ee9ed6a320677afd919c76",
+      "app/routers/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "app/routers/admin.py": "5c139b2010f8da6fd0e27280cf76d3f1c677386a0172f1f42d2c41cf86a7b5e2",
+      "app/routers/dashboard.py": "1ea3f019c68a292d4ff1a79fac39682d89b804f02ea90ad03307337f037c0886",
+      "app/routers/imports.py": "e290c4d9d7635ab7bb518f3b29f995ee5f1783860c5ee1082736420649974f17",
+      "app/routers/ops_dashboard.py": "abd9b0e0e36b83abfb49f999008d73b65e08807274b78b2e07d61de2a2765990",
+      "app/routers/wialon_admin.py": "b4f0c4308d5aab1f5622e5147a515b39f36e75d94720ace39495167515774019",
+      "docs/03-api/README.md": "7828dd7718671ff54258ab5fbbeb60019335b14b3fde543bfe293656f78ce4cc"
+    },
+    "reason": "Исходная сверка по app/routers/dashboard.py. Основная панель использует `GET /dashboard/filters` и `GET /dashboard/summary`."
+  },
+  "guides": {
+    "files": {
+      "app/templates/dashboard.html": "5d0a01b17eb5571c441f83dd9e255036790e412d774b8be8121235390d7b5b51",
+      "app/templates/dashboard_ops.html": "c88bcde3f3e5a2f505d7e0207abdc76712ac6a6c3b98e099b04994b1ccd2efda",
+      "docs/06-user-guides/README.md": "e435e2e93cf0ca8d852b78f08a93a7210819f06078c5e56aeee205abe4abf5f3"
+    },
+    "reason": "Исходная сверка по app/templates/dashboard.html. После выбора фильтров нажмите «Обновить». Для сохранения результата выберите «Выгрузить Excel». Для нового отбора нажмите «Сбросить»."
+  },
+  "ops": {
+    "files": {
+      "app/services/import_1c.py": "69443ec9c14cd9e3f8c49c67d188039b976da01eb65754d891a8524711b15f28",
+      "app/services/sync_wialon.py": "4ef9fcaaa23a6cc92429b87986f479a2cce0e3ecdf0428788437b779fb919f0b",
+      "app/services/wialon.py": "6b63cb44342dd2b775e0c882a207f5bbec1b0398deec7034b0a375f7e591a59e",
+      "docs/04-operations/README.md": "a31f4733d95e6b2d66b18bb2f907e56202dbd9c727cd7e72846efa6502a01da2"
+    },
+    "reason": "Исходная сверка по app/services/sync_wialon.py. При разборе остановки синхронизации проверьте запрос остановки и состояние временной группы `BI_SYNC_TEMP`."
+  }
+}
