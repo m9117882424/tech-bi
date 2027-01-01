@@ -13,3 +13,10 @@
 ## Проверить по исходникам
 
 - [app/routers/ops_dashboard.py](../../app/routers/ops_dashboard.py)
+
+### Сверка API, инструкций и регламентов
+
+Из корня проекта запустите `python3 -B docs/05-development/freshness.py` и `python3 -B docs/05-development/test_freshness.py -v`.
+Если правило в `project_docs.py` расходится с кодом, проверьте исходник, уточните правило и исправьте связанные инструкции. Команда `python3 -B docs/05-development/freshness.py --render` обновляет только отмеченные абзацы.
+
+Проверьте изменения целиком. После содержательной сверки выполните `python3 -B docs/05-development/freshness.py --review "$area" --note "$reason"` для каждой затронутой области (`api`, `guides`, `ops`). Запишите, что проверили и почему текст верен. Сдайте запись сверки и документы в одном PR. Рецензент проверяет полное описание, источники и обоснования. Woodpecker только проверяет согласованность.

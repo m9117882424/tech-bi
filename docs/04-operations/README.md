@@ -7,3 +7,7 @@
 ## Проверить по исходникам
 
 - [app/services/wialon.py](../../app/services/wialon.py)
+
+<!-- tsm:facts:start -->
+При разборе остановки синхронизации проверьте запрос остановки и состояние временной группы `BI_SYNC_TEMP`.
+<!-- tsm:facts:end -->

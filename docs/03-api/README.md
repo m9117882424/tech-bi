@@ -8,3 +8,7 @@
 
 - [app/routers/dashboard.py](../../app/routers/dashboard.py)
 - [app/routers/admin.py](../../app/routers/admin.py)
+
+<!-- tsm:facts:start -->
+Основная панель использует `GET /dashboard/filters` и `GET /dashboard/summary`.
+<!-- tsm:facts:end -->
