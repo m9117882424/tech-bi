@@ -8,9 +8,10 @@
       "app/routers/imports.py": "e290c4d9d7635ab7bb518f3b29f995ee5f1783860c5ee1082736420649974f17",
       "app/routers/ops_dashboard.py": "abd9b0e0e36b83abfb49f999008d73b65e08807274b78b2e07d61de2a2765990",
       "app/routers/wialon_admin.py": "b4f0c4308d5aab1f5622e5147a515b39f36e75d94720ace39495167515774019",
-      "docs/03-api/README.md": "7828dd7718671ff54258ab5fbbeb60019335b14b3fde543bfe293656f78ce4cc"
+      "app/templates/dashboard.html": "5d0a01b17eb5571c441f83dd9e255036790e412d774b8be8121235390d7b5b51",
+      "docs/03-api/README.md": "fff81953ac4a9a066e32a1f54911d06fae3548004eb8dd66ea6cf412f7a39f47"
     },
-    "reason": "Исходная сверка по app/routers/dashboard.py. Основная панель использует `GET /dashboard/filters` и `GET /dashboard/summary`."
+    "reason": "Сверены вызовы init и loadDashboard с GET summary-simple, ответом по трём периодам и фильтром положительных моточасов."
   },
   "guides": {
     "files": {
